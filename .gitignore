@@ -19,3 +19,6 @@ target/
 
 # Logs
 *.log
+
+# Old Tauri starter template, superseded by pet-window/ (kept locally, not in the repo)
+/posture-pet/

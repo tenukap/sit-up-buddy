@@ -22,3 +22,8 @@ target/
 
 # Old Tauri starter template, superseded by pet-window/ (kept locally, not in the repo)
 /posture-pet/
+
+# Python packaging (PyInstaller) and Tauri sidecar binaries
+build/
+*.spec
+pet-window/src-tauri/binaries/

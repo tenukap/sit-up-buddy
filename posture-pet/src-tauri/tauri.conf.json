@@ -11,8 +11,11 @@
     "windows": [
       {
         "title": "posture-pet",
-        "width": 800,
-        "height": 600
+        "width": 300,
+        "height": 300,
+        "transparent" : true,
+        "decorations" : true,
+        "alwaysOnTop":true
       }
     ],
     "security": {

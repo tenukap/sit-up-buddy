@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Posture Pet</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <!-- Setup mode: 440x600, a rounded card on a transparent window -->
+    <main id="setup" class="card" hidden>
+      <header class="card-header" data-tauri-drag-region>
+        <h1 data-tauri-drag-region>Posture Pet</h1>
+        <button id="setup-quit" class="icon-button" type="button" aria-label="Quit Posture Pet" title="Quit">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </header>
+
+      <section id="setup-pick" class="card-body">
+        <p class="lede" data-tauri-drag-region>Pick a buddy. It sits in the corner of your screen and reacts when you slouch.</p>
+        <div id="pet-grid" role="radiogroup" aria-label="Pets"></div>
+        <p id="selected-name" class="selected-name" aria-live="polite"></p>
+        <div class="camera-row">
+          <div class="camera-row-header">
+            <h2 id="camera-heading">Camera</h2>
+            <button id="camera-refresh" class="text-button" type="button">Refresh</button>
+          </div>
+          <div id="camera-list" role="radiogroup" aria-labelledby="camera-heading"></div>
+          <p id="camera-status" class="camera-status" role="status"></p>
+        </div>
+        <div class="actions">
+          <button id="keep-calibration" class="button secondary" type="button" hidden>Back to pet</button>
+          <button id="calibrate" class="button primary" type="button" disabled>Calibrate</button>
+        </div>
+      </section>
+
+      <section id="setup-calibrate" class="card-body" hidden>
+        <div class="preview">
+          <!-- Mirrored like a selfie camera; the face box sits inside the same mirrored frame. -->
+          <div class="preview-frame">
+            <img id="preview-image" alt="Camera preview" hidden />
+            <div id="preview-box" hidden></div>
+          </div>
+          <div id="countdown" aria-live="assertive" hidden></div>
+          <p id="preview-placeholder"></p>
+        </div>
+        <ul id="checklist" class="checklist">
+          <li>Sit up straight, the way you want to sit</li>
+          <li>Face the screen, centred in the camera</li>
+          <li>Light in front of you, not behind</li>
+          <li>Hold still until it finishes</li>
+        </ul>
+        <p id="calibration-message" class="calibration-message" role="status"></p>
+        <div class="actions">
+          <button id="calibration-back" class="button secondary" type="button">Cancel</button>
+          <button id="try-again" class="button primary" type="button" hidden>Try again</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pet mode: PET_WINDOW_SIZE square (window-mode.js), transparent, always on top -->
+    <div id="pet" hidden>
+      <canvas id="pet-canvas"></canvas>
+      <div id="speech-bubble" role="status" aria-live="polite">sit up!</div>
+      <button id="pet-settings" class="icon-button" type="button" aria-label="Recalibrate or change pet" title="Recalibrate or change pet (or right-click)">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+      <button id="pet-notice" type="button" hidden></button>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

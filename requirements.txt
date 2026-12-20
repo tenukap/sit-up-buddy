@@ -1,2 +1,3 @@
 opencv-python>=4.8,<5  # 5.x dropped CascadeClassifier and the Haar XML files
 
+websockets>=13  # server.py uses the websockets.asyncio API

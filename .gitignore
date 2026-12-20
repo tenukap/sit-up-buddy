@@ -1,2 +1,21 @@
+# Python
 .venv/
 __pycache__/
+
+# Node / Vite
+node_modules/
+dist/
+
+# Rust / Tauri build output (pet-window/src-tauri/target and any other)
+target/
+
+# Secrets and local environment
+.env
+.env.*
+
+# Editor / OS / tool state
+.DS_Store
+.impeccable/
+
+# Logs
+*.log

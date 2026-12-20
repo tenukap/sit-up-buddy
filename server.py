@@ -27,15 +27,24 @@ PostureWorker thread. Commands reach it through a queue.Queue; its messages
 reach the event loop through loop.call_soon_threadsafe.
 
 Run: python server.py    (Ctrl+C to stop)
+
+Sidecar protocol (stdout carries only these lines; logs go to stderr):
+    READY ws://127.0.0.1:8765   printed once the socket is listening
+    PORT_IN_USE 8765            the port is taken; the process exits with code 2
+The server exits when stdin reaches EOF (the parent app closed the pipe or
+died), so it never outlives the app. Exit codes: 0 normal, 1 Haar cascade
+missing, 2 port in use.
 """
 
 import asyncio
 import base64
+import errno
 import json
 import logging
 import math
 import queue
 import signal
+import sys
 import threading
 import time
 
@@ -68,6 +77,8 @@ IDLE, CALIBRATING, MONITORING = "idle", "calibrating", "monitoring"
 
 # Worker -> loop message that is never sent to clients: the worker went idle.
 INTERNAL_IDLE = "_idle"
+
+EXIT_PORT_IN_USE = 2
 
 log = logging.getLogger("posture-server")
 
@@ -345,11 +356,47 @@ def _camera_index(value):
     return DEFAULT_CAMERA_INDEX
 
 
+def watch_stdin(loop, stop):
+    """Start a daemon thread that sets stop once stdin reaches EOF.
+
+    The parent app holds the write end of our stdin. When it quits, or is
+    killed, the OS closes that pipe and the read returns EOF, so the server
+    shuts down (releasing the camera) instead of running on as an orphan.
+    """
+    if sys.stdin is None:
+        log.warning("no stdin; the server will not exit when its parent does")
+        return
+
+    def run():
+        try:
+            for _ in sys.stdin.buffer:  # discard input; we only care about EOF
+                pass
+        except (OSError, ValueError):
+            pass  # stdin closed or broken: same meaning as EOF
+        log.info("stdin closed, shutting down")
+        try:
+            loop.call_soon_threadsafe(stop.set)
+        except RuntimeError:
+            pass  # loop already closed
+
+    threading.Thread(target=run, name="stdin-watch", daemon=True).start()
+
+
 async def run_server(detector):
+    """Serve until a signal or stdin EOF. Returns the process exit code."""
     loop = asyncio.get_running_loop()
     server = PostureServer(loop)
     worker = PostureWorker(detector, server.emit_threadsafe)
     server.worker = worker
+
+    # Bind first, so a taken port fails before any thread starts.
+    try:
+        ws_server = await serve(server.handler, HOST, PORT)
+    except OSError as err:
+        if err.errno != errno.EADDRINUSE:
+            raise
+        print(f"PORT_IN_USE {PORT}", flush=True)
+        return EXIT_PORT_IN_USE
 
     stop = asyncio.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -360,22 +407,26 @@ async def run_server(detector):
 
     worker.start()
     try:
-        async with serve(server.handler, HOST, PORT):
+        async with ws_server:
             log.info("listening on ws://%s:%d (idle, camera closed)", HOST, PORT)
+            print(f"READY ws://{HOST}:{PORT}", flush=True)
+            watch_stdin(loop, stop)
             await stop.wait()
             log.info("shutting down")
     finally:
-        worker.shutdown()
+        worker.shutdown()  # the worker releases the camera as it exits
         await asyncio.to_thread(worker.join, 5.0)
+    return 0
 
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    detector = PostureDetector()  # loads the Haar cascade; fail fast, outside the loop
+    detector = PostureDetector()  # loads the Haar cascade; exits 1 if it's missing
     try:
-        asyncio.run(run_server(detector))
+        code = asyncio.run(run_server(detector))
     except KeyboardInterrupt:
-        pass
+        code = 0
+    sys.exit(code)
 
 
 if __name__ == "__main__":

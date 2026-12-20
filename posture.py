@@ -1,5 +1,7 @@
 """Face-box slouch detection and a happy/warning/mad state machine."""
 
+import os
+import sys
 from collections import deque
 from statistics import median
 
@@ -7,8 +9,9 @@ import cv2
 
 # --- Detection -------------------------------------------------------------
 
-# Haar cascade bundled with opencv-python. Frontal faces only.
-CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+# Haar cascade bundled with opencv-python. Frontal faces only. Always loaded
+# from cv2.data.haarcascades (see load_cascade), never from a relative path.
+CASCADE_FILE = "haarcascade_frontalface_default.xml"
 
 # Image pyramid step for detectMultiScale. Smaller (1.05) finds more faces but is
 # slower; larger (1.2) is faster but may miss faces.
@@ -109,11 +112,26 @@ HISTORY_SECONDS = max(TREND_WINDOW_SECONDS, 2 * UP_WINDOW_SECONDS)
 SLOUCH_ASSUMED_SCORE = 0.6
 
 
+def load_cascade(filename):
+    """Load a Haar cascade XML from cv2.data.haarcascades.
+
+    If the file is missing or OpenCV can't parse it, print the full path tried
+    to stderr and exit with code 1: without a cascade there is no detection.
+    """
+    path = os.path.join(cv2.data.haarcascades, filename)
+    if not os.path.isfile(path):
+        print(f"Haar cascade not found: {path}", file=sys.stderr, flush=True)
+        sys.exit(1)
+    cascade = cv2.CascadeClassifier(path)
+    if cascade.empty():
+        print(f"Haar cascade could not be loaded: {path}", file=sys.stderr, flush=True)
+        sys.exit(1)
+    return cascade
+
+
 class PostureDetector:
     def __init__(self):
-        self._cascade = cv2.CascadeClassifier(CASCADE_PATH)
-        if self._cascade.empty():
-            raise RuntimeError(f"Could not load Haar cascade from {CASCADE_PATH}")
+        self._cascade = load_cascade(CASCADE_FILE)
         self.base_x = None  # only used to draw the baseline box
         self.base_y = None
         self.base_w = None

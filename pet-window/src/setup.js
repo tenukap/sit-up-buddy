@@ -346,9 +346,14 @@ function placeBox() {
   previewBox.hidden = false;
 }
 
+// The server's wording for a run that saw too few faces, e.g.
+// "Too few faces (12 < 30), try again" (posture.py).
+const TOO_FEW_FACES = /^Too few faces/;
+
 function finish({ ok, reason }) {
   if (!ok) {
-    fail(reason || "Calibration failed, try again.");
+    if (TOO_FEW_FACES.test(reason ?? "")) fail("Face the camera in good light, then try again.");
+    else fail(reason || "Calibration failed, try again.");
     return;
   }
   view = "done";

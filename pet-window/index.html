@@ -16,6 +16,12 @@
         </button>
       </header>
 
+      <!-- Shown instead of the views below until the server is reachable, or
+           when it can't be: see showOverlay() in main.js -->
+      <section id="startup" class="card-body" hidden>
+        <p id="startup-message" role="status" aria-live="polite"></p>
+      </section>
+
       <section id="setup-pick" class="card-body">
         <p class="lede" data-tauri-drag-region>Pick a buddy. It sits in the corner of your screen and reacts when you slouch.</p>
         <div id="pet-grid" role="radiogroup" aria-label="Pets"></div>

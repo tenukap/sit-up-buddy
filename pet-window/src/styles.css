@@ -109,6 +109,29 @@ button {
   padding: 10px 20px 20px;
 }
 
+/* Startup / detector-problem message: takes the place of the card body. */
+#setup.blocked > .card-body:not(#startup) {
+  display: none;
+}
+
+#startup {
+  justify-content: center;
+  align-items: center;
+}
+
+#startup-message {
+  margin: 0;
+  max-width: 280px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+#startup-message.error {
+  color: var(--error);
+}
+
 .lede {
   margin: 0 0 14px;
   color: var(--text-dim);

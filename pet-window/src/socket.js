@@ -13,6 +13,14 @@ const CONNECT_TIMEOUT_MS = 2000;
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 5000;
 
+// The first connection of a session may wait for the server to start: about
+// 26 s on the first launch after install (macOS scans the new files), under
+// 1 s after that. Retry every second for at least this long.
+const STARTUP_WINDOW_MS = 60_000;
+const STARTUP_RETRY_MS = 1000;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export class PostureSocket {
   constructor(url = SERVER_URL) {
     this.url = url;
@@ -22,6 +30,8 @@ export class PostureSocket {
     this.autoReconnect = false;
     this.retryMs = RETRY_MIN_MS;
     this.retryTimer = null;
+    this.startup = null; // Promise of the startup retry loop while it runs
+    this.stopped = false; // set by stop(): no more connections this session
   }
 
   get connected() {
@@ -39,8 +49,49 @@ export class PostureSocket {
     for (const callback of this.handlers.get(type) ?? []) callback(payload);
   }
 
-  /** Resolves once connected; rejects if the server can't be reached. */
+  /**
+   * Resolves once connected; rejects if the server can't be reached. While
+   * waitForServer() is still retrying, this waits for it instead of failing.
+   */
   connect() {
+    if (this.connected) return Promise.resolve();
+    if (this.stopped) return Promise.reject(new Error("Connection stopped"));
+    if (this.startup) return this.startup;
+    return this.attempt();
+  }
+
+  /**
+   * First connection of the session: retry every second until connected,
+   * or reject once STARTUP_WINDOW_MS has passed (or stop() was called).
+   */
+  waitForServer() {
+    if (this.connected) return Promise.resolve();
+    if (this.startup) return this.startup;
+    const deadline = Date.now() + STARTUP_WINDOW_MS;
+    this.startup = (async () => {
+      for (;;) {
+        try {
+          return await this.attempt();
+        } catch (err) {
+          if (this.stopped || Date.now() >= deadline) throw err;
+          await sleep(STARTUP_RETRY_MS);
+        }
+      }
+    })().finally(() => {
+      this.startup = null;
+    });
+    return this.startup;
+  }
+
+  /** Give up for good: close the connection and never reconnect. */
+  stop() {
+    this.stopped = true;
+    this.setAutoReconnect(false);
+    this.ws?.close();
+  }
+
+  /** One connection attempt. */
+  attempt() {
     if (this.connected) return Promise.resolve();
     if (this.pending) return this.pending;
 
@@ -103,7 +154,7 @@ export class PostureSocket {
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
       // A failed attempt closes and lands back in scheduleReconnect().
-      this.connect().catch(() => {});
+      if (!this.stopped) this.connect().catch(() => {});
     }, this.retryMs);
     this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS);
   }

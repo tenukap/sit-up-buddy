@@ -139,9 +139,12 @@ fn watch_for_exit(app: AppHandle) {
                 );
             } else {
                 log::error!("posture-server: exited unexpectedly ({status})");
-                if let Err(err) = app.emit("server-exit", code) {
-                    log::error!("posture-server: could not emit server-exit: {err}");
-                }
+            }
+            // Tell the frontend either way (it shows a different message for
+            // code 2). Exits we cause on quit never get here: the
+            // app_exiting check above returns first.
+            if let Err(err) = app.emit("server-exit", code) {
+                log::error!("posture-server: could not emit server-exit: {err}");
             }
             return;
         })

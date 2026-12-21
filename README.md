@@ -21,7 +21,7 @@ If macOS says the app is damaged or blocked, go to **System Settings → Privacy
 ## First launch
 
 - Allow camera access when macOS asks.
-- The first start can take up to about 30 seconds while macOS checks the app. Later starts take a few seconds.
+- It can take a minute or two on the very first start while macOS checks the app. Later starts take a few seconds.
 
 ## How to use it
 

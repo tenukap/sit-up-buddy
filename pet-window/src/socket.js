@@ -13,10 +13,11 @@ const CONNECT_TIMEOUT_MS = 2000;
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 5000;
 
-// The first connection of a session may wait for the server to start: about
-// 26 s on the first launch after install (macOS scans the new files), under
-// 1 s after that. Retry every second for at least this long.
-const STARTUP_WINDOW_MS = 60_000;
+// The first connection of a session may wait for the server to start: up to
+// about a minute on the first launch of a new build (macOS scans the new
+// files), under 1 s after that. Retry every second for at least this long
+// (120 s).
+const STARTUP_WINDOW_MS = 120_000;
 const STARTUP_RETRY_MS = 1000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

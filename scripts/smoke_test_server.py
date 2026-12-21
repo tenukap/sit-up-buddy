@@ -18,7 +18,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SERVER = REPO_ROOT / "pet-window/src-tauri/resources/posture-server/posture-server"
 READY_PREFIX = "READY ws://127.0.0.1:8765"
-READY_TIMEOUT_S = 90
+READY_TIMEOUT_S = 240
 EXIT_TIMEOUT_S = 10
 
 

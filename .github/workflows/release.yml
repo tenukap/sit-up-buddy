@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  # Pushing a tag like v0.1.0 builds the app and creates a draft release.
+  push:
+    tags:
+      - "v*"
+  # Adds a "Run workflow" button on the Actions tab: builds the app only, no release.
+  workflow_dispatch:
+
+# Needed so the workflow can create the GitHub release and upload files to it.
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build macOS (Apple Silicon)
+    # macos-latest runs on Apple Silicon (arm64), so the .dmg is for M-series Macs.
+    runs-on: macos-latest
+    steps:
+      # Get the repo's code onto the runner.
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      # Install the same Python minor version used for development (see README and .venv).
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # Install Node.js (current LTS) and cache npm downloads, keyed on the app's lockfile.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: pet-window/package-lock.json
+
+      # Install the stable Rust toolchain that Tauri compiles with.
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # Cache Rust build output between runs so later builds are much faster.
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pet-window/src-tauri -> target
+
+      # Create the .venv that scripts/build-server.sh expects, with PyInstaller in it.
+      - name: Create Python venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+
+      # Build the Python posture server with PyInstaller and copy it into the app's resources.
+      - name: Build posture server
+        run: bash scripts/build-server.sh
+
+      # Start the built server, wait for READY, close it, and check it exits cleanly.
+      - name: Smoke test posture server
+        run: python scripts/smoke_test_server.py
+
+      # Install the window's JavaScript dependencies exactly as locked.
+      - name: Install npm dependencies
+        working-directory: pet-window
+        run: npm ci
+
+      # Build the Tauri app (.app and .dmg). Only when a tag triggered the run does it
+      # also create a draft release and attach the files; a manual run just builds.
+      # (tauri-action skips the release when tagName and releaseName are empty.)
+      - name: Build app and draft release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: pet-window
+          args: --bundles app,dmg
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          releaseName: ${{ github.ref_type == 'tag' && format('Sit Up Buddy {0}', github.ref_name) || '' }}
+          releaseDraft: true
+
+      # Always attach the .dmg to this run, so it can be downloaded from the run page
+      # even when no tag (and so no release) was involved.
+      - name: Upload .dmg to the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: sit-up-buddy-macos-arm64
+          path: pet-window/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  # Future Windows job (not enabled yet). Before turning it on, scripts/build-server.sh
+  # and the smoke test need Windows versions (.venv\Scripts\..., posture-server.exe).
+  #
+  # build-windows:
+  #   name: Build Windows
+  #   runs-on: windows-latest
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #     - uses: actions/setup-python@v7
+  #       with:
+  #         python-version: "3.13"
+  #     - uses: actions/setup-node@v7
+  #       with:
+  #         node-version: "26"
+  #         cache: npm
+  #         cache-dependency-path: pet-window/package-lock.json
+  #     - uses: dtolnay/rust-toolchain@stable
+  #     - uses: Swatinem/rust-cache@v2
+  #       with:
+  #         workspaces: pet-window/src-tauri -> target
+  #     - name: Build posture server
+  #       run: echo "TODO: Windows build of the server (PyInstaller -> posture-server.exe)"
+  #     - name: Install npm dependencies
+  #       working-directory: pet-window
+  #       run: npm ci
+  #     - uses: tauri-apps/tauri-action@v1
+  #       env:
+  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  #       with:
+  #         projectPath: pet-window
+  #         args: --bundles nsis
+  #         tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+  #         releaseName: ${{ github.ref_type == 'tag' && format('Sit Up Buddy {0}', github.ref_name) || '' }}
+  #         releaseDraft: true
+  #     - uses: actions/upload-artifact@v7
+  #       with:
+  #         name: sit-up-buddy-windows-x64
+  #         path: pet-window/src-tauri/target/release/bundle/nsis/*.exe
+  #         if-no-files-found: error

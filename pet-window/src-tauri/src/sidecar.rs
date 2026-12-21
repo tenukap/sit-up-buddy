@@ -134,7 +134,7 @@ fn watch_for_exit(app: AppHandle) {
             if code == Some(EXIT_PORT_IN_USE) {
                 log::error!(
                     "posture-server: port 8765 is already in use, so the server could not \
-                     start. Another Posture Pet or a `python server.py` is probably running; \
+                     start. Another Sit Up Buddy or a `python server.py` is probably running; \
                      quit it and reopen the app."
                 );
             } else {

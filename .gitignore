@@ -27,3 +27,5 @@ target/
 build/
 *.spec
 pet-window/src-tauri/binaries/
+# PyInstaller server bundle copied in by scripts/build-server.sh
+pet-window/src-tauri/resources/
